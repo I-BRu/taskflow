@@ -1,0 +1,47 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: taskflow-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      SA_PASSWORD: ${SA_PASSWORD:-Your_password_here}
+    ports:
+      - "1433:1433"
+    volumes:
+      - taskflow-sqlserver-data:/var/opt/mssql
+
+  python:
+    build:
+      context: ./python/taskflow_plus_predictor
+      dockerfile: Dockerfile
+    container_name: taskflow-python
+    ports:
+      - "8000:8000"
+
+  api:
+    build:
+      context: .
+      dockerfile: src/TaskFlowPlus.Api/Dockerfile
+    container_name: taskflow-api
+    depends_on:
+      - sqlserver
+      - python
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Production"
+      ASPNETCORE_URLS: "http://+:8080"
+
+      ConnectionStrings__TaskFlow: "Server=sqlserver,1433;Database=TaskFlowPlus;User Id=sa;Password=${SA_PASSWORD:-Your_password_here};TrustServerCertificate=True;"
+
+      # Must be base64-encoded (see Jwt__Secret in src/TaskFlowPlus.Api/appsettings.json).
+      Jwt__Secret: ${JWT_SECRET_B64:-c3VwZXJzZWNyZXRfY2hhbmdlX21l}
+      Jwt__Issuer: "TaskFlowPlus"
+      Jwt__Audience: "TaskFlowPlus"
+      PythonPriorityPredictor__BaseUrl: "http://python:8000"
+      PythonPriorityPredictor__TimeoutSeconds: "5"
+      TaskService__PriorityFallback: "Medium"
+    ports:
+      - "8080:8080"
+
+volumes:
+  taskflow-sqlserver-data:
+

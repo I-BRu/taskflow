@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>TaskFlow+ application layer.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TaskFlowPlus.Domain\TaskFlowPlus.Domain.csproj" />
+  </ItemGroup>
+</Project>
+
